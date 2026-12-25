@@ -71,7 +71,7 @@ Same configuration as the selected model, with pos_weight set to negatives/posit
 | CD | 0.691 / 0.812 | 0.814 / 0.717 | 0.748 / 0.761 |
 | HYP | 0.433 / 0.776 | 0.699 / 0.458 | 0.535 / 0.576 |
 
-Macro AUROC is unchanged (0.9287 vs 0.9296), so the weighting shifts the operating point (higher recall, lower precision) without improving the ranking of cases. The unweighted model is kept as the main checkpoint because its probabilities are better calibrated; the weighted checkpoint is saved as lr3e-3_posw.pt.
+Macro AUROC is essentially unchanged (0.9287 unweighted vs 0.9296 weighted; AUPRC 0.8183 vs 0.8138), so the weighting mainly shifts the operating point (higher recall, lower precision) without improving the ranking of cases. Its macro F1 at 0.5 is higher (0.7396 vs 0.7204), but that advantage is exactly what per-class threshold tuning on validation recovers for the unweighted model. The unweighted model is kept as the main checkpoint because its probabilities track class prevalence far more closely (on a 2,000-record training sample, mean predicted HYP probability 0.122 vs prevalence 0.129 unweighted, 0.234 weighted); no formal calibration metric (ECE/Brier) was measured on validation, so "better calibrated" is an observation, not a proven claim. The weighted checkpoint is saved as lr3e-3_posw.pt.
 
 ## Overfitting
 Validation loss stops improving around epoch 13-16 while training loss keeps decreasing (0.18 at epoch 20 versus 0.28 validation). The gap is small, so the best checkpoint by validation AUROC is used.
@@ -79,13 +79,10 @@ Validation loss stops improving around epoch 13-16 while training loss keeps dec
 ## Usage
 Load the checkpoint:
 
-    import torch
-    from resnet1d import ResNet1D
-    ck = torch.load("results/resnet1d_best.pt", weights_only=False)
-    model = ResNet1D(**ck["config"])
-    model.load_state_dict(ck["state_dict"])
-    model.eval()
-    probs = torch.sigmoid(model(x))
+    import sys; sys.path.insert(0, "ResNet1D/src")
+    from resnet1d import load_resnet_checkpoint
+    model, meta = load_resnet_checkpoint("ResNet1D/results/resnet1d_best.pt")
+    probs = model(x).sigmoid()   # x: [batch, 12, 1000], Person 2 normalization
 
 Apply Sigmoid only at inference. Thresholds per class are tuned separately on the validation set.
 
@@ -94,4 +91,47 @@ Apply Sigmoid only at inference. Thresholds per class are tuned separately on th
 - src/data.py: loads the data into memory using ECG_Preprocessing
 - src/train.py: training and evaluation
 - results/: best checkpoint, weighted checkpoint, experiments table, curves, final metrics
-- notebooks/: the notebook used for the experiments
+- tests/test_resnet1d.py: shape / params / checkpoint / determinism tests
+
+## Reproduce
+Signals must be downloaded first (see ../ECG_Preprocessing/README.md);
+src/data.py caches tensors in ResNet1D/.cache/ (git-ignored, delete it if
+processed/ changes). Then, from the repo root:
+
+    pip install -r ResNet1D/requirements.txt
+    python ResNet1D/tests/test_resnet1d.py
+    python ResNet1D/src/train.py --name repro_lr3e-3 --lr 3e-3
+    python ResNet1D/src/train.py --name repro_posw --lr 3e-3 --pos-weight
+
+Existing checkpoints are not overwritten without --overwrite.
+
+## Limitations
+- Best checkpoint selected by validation AUROC (ranking), not F1/AUPRC;
+  the operating point depends entirely on Person 7's tuned thresholds
+- OneCycleLR is scheduled for 20 epochs but early stopping can end
+  training before the LR fully anneals (best epoch was 16)
+- No augmentation; single seed for the selected run (seed variation
+  measured at ~0.0012 AUROC, comparable to most experiment gaps)
+- HYP recall is the weak point at 0.5 (0.485 test); threshold tuning
+  trades precision to recover it
+
+## Likely defense questions
+- **Why residual connections for a network this shallow?** They let each
+  block learn a correction instead of a full transformation, keep
+  gradients flowing through 13 conv layers, and empirically the model
+  trains stably at lr 3e-3 with OneCycle. The honest claim is
+  optimization ease, not depth necessity.
+- **Why stem kernel 15 stride 2 + maxpool?** Aggressive early
+  downsampling (1000 -> 250) cuts compute 4x before the expensive
+  stages while the wide first kernel still sees 150 ms of context;
+  final receptive field is ~219 samples (2.19 s).
+- **wide64 scored higher — why ship base32?** +0.0004 AUROC for 4x the
+  parameters is inside seed noise (0.0012); parsimony wins.
+- **pos_weight or threshold tuning?** Both move the operating point;
+  tuning does it per class after training without distorting the
+  probabilities, which is why the unweighted checkpoint + Person 7
+  thresholds is the deployed combination for the CNN comparison.
+- **Why is test F1 (0.739) higher than validation (0.720)?** Split
+  difficulty varies; AUROC/AUPRC are the ranking metrics and they are
+  consistent (0.929/0.818 val, 0.926/0.825 test). No test-based tuning
+  was done.

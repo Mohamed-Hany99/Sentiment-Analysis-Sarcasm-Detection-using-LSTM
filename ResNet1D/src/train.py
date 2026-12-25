@@ -1,11 +1,30 @@
+"""Train/evaluate ResNet1D. Selected run: lr 3e-3, base 32, dropout 0.5,
+AdamW + OneCycleLR, 20 epochs, best checkpoint by validation macro AUROC.
+
+Reproduce (from repo root or ResNet1D/; signals must be downloaded, see
+ECG_Preprocessing/README.md):
+    python ResNet1D/src/train.py --name repro_lr3e-3 --lr 3e-3
+    python ResNet1D/src/train.py --name repro_posw --lr 3e-3 --pos-weight
+Existing checkpoints are never overwritten without --overwrite: the
+committed resnet1d_best.pt is the one Person 7 evaluated.
+"""
+
+import argparse
+import random
+import sys
+from pathlib import Path
+
 import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from sklearn.metrics import roc_auc_score, average_precision_score, f1_score
-from resnet1d import ResNet1D
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from resnet1d import ResNet1D  # noqa: E402
 
 CLASSES = ["NORM", "MI", "STTC", "CD", "HYP"]
+RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
 device = "cuda" if torch.cuda.is_available() else "cpu"
 
 
@@ -32,7 +51,15 @@ def evaluate(y, probs, threshold=0.5):
 
 
 def train_model(name, data, base=32, kernel=3, dropout=0.5, lr=1e-3, wd=1e-2,
-                epochs=20, bs=64, seed=42, patience=6, pos_weight=False):
+                epochs=20, bs=64, seed=42, patience=6, pos_weight=False,
+                overwrite=False):
+    out_path = RESULTS_DIR / f"{name}.pt"
+    if out_path.exists() and not overwrite:
+        raise FileExistsError(
+            f"{out_path} already exists; pass overwrite=True / --overwrite "
+            "only if you really mean to replace a committed checkpoint.")
+    random.seed(seed)
+    np.random.seed(seed)
     torch.manual_seed(seed)
     X_train, y_train = data["train"]
     X_val, y_val = data["val"]
@@ -81,8 +108,9 @@ def train_model(name, data, base=32, kernel=3, dropout=0.5, lr=1e-3, wd=1e-2,
 
         if m["macro_auroc"] > best_auroc:
             best_auroc, best_epoch, bad = m["macro_auroc"], epoch, 0
+            RESULTS_DIR.mkdir(parents=True, exist_ok=True)
             torch.save({"state_dict": model.state_dict(), "config": config,
-                        "epoch": epoch, "val": m}, f"ResNet1D/results/{name}.pt")
+                        "epoch": epoch, "val": m}, out_path)
         else:
             bad += 1
             if bad >= patience:
@@ -91,3 +119,33 @@ def train_model(name, data, base=32, kernel=3, dropout=0.5, lr=1e-3, wd=1e-2,
     print(f"{name}: best val AUROC {best_auroc:.4f} at epoch {best_epoch} ({n_params:,} params)")
     return {"name": name, "params": n_params, "best_epoch": best_epoch,
             "best_val_auroc": best_auroc, "history": history, "config": config}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--name", required=True, help="checkpoint name (results/<name>.pt)")
+    parser.add_argument("--base", type=int, default=32)
+    parser.add_argument("--kernel", type=int, default=3)
+    parser.add_argument("--dropout", type=float, default=0.5)
+    parser.add_argument("--lr", type=float, default=3e-3)
+    parser.add_argument("--wd", type=float, default=1e-2)
+    parser.add_argument("--epochs", type=int, default=20)
+    parser.add_argument("--bs", type=int, default=64)
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--pos-weight", action="store_true")
+    parser.add_argument("--overwrite", action="store_true")
+    args = parser.parse_args()
+
+    from data import get_data
+    result = train_model(
+        args.name, get_data(), base=args.base, kernel=args.kernel,
+        dropout=args.dropout, lr=args.lr, wd=args.wd, epochs=args.epochs,
+        bs=args.bs, seed=args.seed, pos_weight=args.pos_weight,
+        overwrite=args.overwrite)
+    print(f"saved {RESULTS_DIR / (args.name + '.pt')} "
+          f"(best val AUROC {result['best_val_auroc']:.4f} "
+          f"at epoch {result['best_epoch']})")
+
+
+if __name__ == "__main__":
+    main()

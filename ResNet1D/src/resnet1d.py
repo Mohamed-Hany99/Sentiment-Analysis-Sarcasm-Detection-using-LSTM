@@ -1,5 +1,25 @@
+"""Person 4 — ResNet1D for multi-label ECG classification.
+
+Contract (shared with Person 2 preprocessing and Person 7 evaluation):
+    input   float tensor [Batch, 12, 1000], leads
+            I, II, III, aVR, aVL, aVF, V1..V6, normalized per lead with
+            ECG_Preprocessing/processed/normalization_stats.npz
+    output  logits [Batch, 5] in class order NORM, MI, STTC, CD, HYP
+            (sigmoid for probabilities; thresholds tuned on validation)
+
+Stem (conv k=15 s=2 + maxpool) -> 3 stages x 2 residual blocks
+(32/64/128 channels, k=3) -> global average pool -> dropout -> FC.
+246,213 parameters at the default base=32. Receptive field ~219
+samples (2.19 s). Layer names are part of the checkpoint format and
+are reused by Person 6's hybrid backbone: do not rename them.
+"""
+
+from pathlib import Path
+
 import torch
 import torch.nn as nn
+
+TARGET_CLASSES = ["NORM", "MI", "STTC", "CD", "HYP"]
 
 
 class ResidualBlock(nn.Module):
@@ -52,3 +72,17 @@ class ResNet1D(nn.Module):
         x = self.layers(self.stem(x))
         x = self.pool(x).flatten(1)
         return self.fc(self.dropout(x))
+
+
+def load_resnet_checkpoint(path, device="cpu"):
+    """Load a ResNet1D checkpoint; return (model in eval mode, dict).
+
+    Checkpoints hold only tensors and plain metadata (config, epoch,
+    val metrics), so weights_only=True is safe and sufficient.
+    """
+    checkpoint = torch.load(Path(path), map_location=device,
+                            weights_only=True)
+    model = ResNet1D(**checkpoint["config"])
+    model.load_state_dict(checkpoint["state_dict"], strict=True)
+    model.to(device).eval()
+    return model, checkpoint

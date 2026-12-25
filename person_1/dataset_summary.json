@@ -1,0 +1,45 @@
+{
+  "source_dataset": "PTB-XL v1.0.3",
+  "total_records": 21799,
+  "excluded_no_superclass_label": 411,
+  "used_records": 21388,
+  "unique_patients_total": 18869,
+  "patients_with_multiple_records": 2111,
+  "max_records_per_patient": 10,
+  "classes": [
+    "NORM",
+    "MI",
+    "STTC",
+    "CD",
+    "HYP"
+  ],
+  "class_counts": {
+    "NORM": 9514,
+    "MI": 5469,
+    "STTC": 5235,
+    "CD": 4898,
+    "HYP": 2649
+  },
+  "class_percentage_of_used": {
+    "NORM": 44.48,
+    "MI": 25.57,
+    "STTC": 24.48,
+    "CD": 22.9,
+    "HYP": 12.39
+  },
+  "imbalance_ratio_max_min": 3.59,
+  "multi_label_records_used": 5144,
+  "norm_with_disease_records": 445,
+  "splits_used_records": {
+    "train_folds_1_8": 17084,
+    "validation_fold_9": 2146,
+    "test_fold_10": 2158
+  },
+  "patient_overlap_between_splits": 0,
+  "decisions": [
+    "411 records with no diagnostic superclass are excluded from training/evaluation (Person 2 splits).",
+    "445 NORM+disease records are kept as labelled, following the PTB-XL superclass aggregation; not silently relabelled.",
+    "SCP likelihood is not used as a filter, following the official PTB-XL superclass aggregation (213 STTC assignments come from likelihood-0 codes).",
+    "Percentages are reported over the 21,388 used records, not the 21,799 total records."
+  ]
+}

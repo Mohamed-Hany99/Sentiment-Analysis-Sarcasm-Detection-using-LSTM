@@ -4,3 +4,5 @@ __pycache__/
 .venv/
 venv/
 .env
+data/records100/
+*.pt

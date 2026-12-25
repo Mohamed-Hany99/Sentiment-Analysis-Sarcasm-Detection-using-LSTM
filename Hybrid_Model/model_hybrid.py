@@ -14,12 +14,15 @@ Tensor flow (defaults: base=32, lstm_hidden=128, input (B, 12, 1000)):
 The module names `stem` and `layers` match the teammate's ResNet1D, so its
 checkpoint can be loaded into the backbone with `load_resnet_weights`.
 """
+from pathlib import Path
+
 import torch
 from torch import nn
 
 N_CHANNELS = 12
 SEQ_LEN = 1000
 N_CLASSES = 5
+TARGET_CLASSES = ["NORM", "MI", "STTC", "CD", "HYP"]
 
 
 # ----------------------------------------------------------------------------
@@ -165,12 +168,37 @@ class HybridECG(nn.Module):
 
     def load_resnet_weights(self, path, map_location="cpu"):
         """Initialise stem + residual layers from the teammate's ResNet1D checkpoint
-        (requires the same `base` / `kernel`). Returns the checkpoint's config."""
-        ckpt = torch.load(path, map_location=map_location)
+        (requires the same `base` / `kernel`). Returns the checkpoint's config.
+
+        Fails loudly if the backbone keys/shapes do not match exactly,
+        instead of silently leaving layers at random init.
+        """
+        ckpt = torch.load(path, map_location=map_location, weights_only=True)
         state = ckpt.get("state_dict", ckpt)
         state = {k: v for k, v in state.items() if k.startswith(("stem.", "layers."))}
+        own = {k: v for k, v in self.state_dict().items()
+               if k.startswith(("stem.", "layers."))}
+        if set(state) != set(own) or any(state[k].shape != own[k].shape for k in own):
+            raise ValueError(
+                "ResNet backbone mismatch: checkpoint stem/layers keys or "
+                "shapes differ from this model (check base/kernel).")
         self.load_state_dict(state, strict=False)
         return ckpt.get("config") if isinstance(ckpt, dict) else None
+
+
+def load_hybrid_checkpoint(path=None, device="cpu"):
+    """Load hybrid_best.pth; return (model in eval mode, checkpoint dict).
+
+    Note the saved config is {} for the selected run: it used every
+    HybridECG default (base=32, lstm_hidden=128, 1 layer, additive
+    attention, dropout 0.5) with pos_weight training.
+    """
+    path = Path(path) if path else Path(__file__).resolve().parent / "hybrid_best.pth"
+    checkpoint = torch.load(path, map_location=device, weights_only=True)
+    model = HybridECG(**checkpoint.get("config", {}))
+    model.load_state_dict(checkpoint["state_dict"], strict=True)
+    model.to(device).eval()
+    return model, checkpoint
 
 
 def count_params(model):

@@ -1,5 +1,27 @@
+"""Person 3 — 1D CNN for multi-label ECG classification (selected model).
+
+Contract (shared with Person 2 preprocessing, Person 7 evaluation and
+the Person 8 app):
+    input   float tensor [Batch, 12, 1000], leads
+            I, II, III, aVR, aVL, aVF, V1..V6, normalized per lead with
+            ECG_Preprocessing/processed/normalization_stats.npz
+    output  logits [Batch, 5] in class order NORM, MI, STTC, CD, HYP
+            (apply sigmoid for probabilities; decision thresholds come
+            from Person 7's validation tuning, not a fixed 0.5)
+
+Architecture: 4 conv blocks (32/64/128/256 channels, kernels 7/5/5/3,
+BatchNorm + ReLU + MaxPool2) -> global average pool -> dropout ->
+FC 256->128 -> dropout -> FC 128->5. 186,693 trainable parameters.
+The layer names are part of the checkpoint format: do not rename them
+without re-saving cnn_best.pth.
+"""
+
+from pathlib import Path
+
 import torch
 import torch.nn as nn
+
+TARGET_CLASSES = ["NORM", "MI", "STTC", "CD", "HYP"]
 
 
 class ECG1DCNN(nn.Module):
@@ -82,6 +104,26 @@ class ECG1DCNN(nn.Module):
         logits = self.fc2(x)
 
         return logits
+
+
+def load_cnn_checkpoint(path, device="cpu"):
+    """Load cnn_best.pth; return (model in eval mode, checkpoint dict).
+
+    Uses weights_only=True: the checkpoint holds only tensors and plain
+    metadata (exp_name, lr, dropout_rate, best_val_loss, pos_weight,
+    target_classes), so no arbitrary code execution on load.
+    """
+    checkpoint = torch.load(Path(path), map_location=device,
+                            weights_only=True)
+    classes = checkpoint.get("target_classes", TARGET_CLASSES)
+    if list(classes) != TARGET_CLASSES:
+        raise ValueError(
+            f"checkpoint class order {classes} != {TARGET_CLASSES}")
+    model = ECG1DCNN(in_channels=12, num_classes=len(TARGET_CLASSES),
+                     dropout_rate=checkpoint["dropout_rate"])
+    model.load_state_dict(checkpoint["model_state_dict"], strict=True)
+    model.to(device).eval()
+    return model, checkpoint
 
 
 if __name__ == "__main__":

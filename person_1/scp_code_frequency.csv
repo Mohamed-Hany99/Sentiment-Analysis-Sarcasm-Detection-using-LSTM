@@ -1,0 +1,45 @@
+superclass,scp_code,description,records
+CD,LAFB,left anterior fascicular block,1623
+CD,IRBBB,incomplete right bundle branch block,1118
+CD,1AVB,first degree AV block,793
+CD,IVCD,non-specific intraventricular conduction disturbance (block),787
+CD,CRBBB,complete right bundle branch block,541
+CD,CLBBB,complete left bundle branch block,536
+CD,LPFB,left posterior fascicular block,177
+CD,WPW,Wolf-Parkinson-White syndrome,79
+CD,ILBBB,incomplete left bundle branch block,77
+CD,3AVB,third degree AV block,16
+CD,2AVB,second degree AV block,14
+HYP,LVH,left ventricular hypertrophy,2132
+HYP,LAO/LAE,left atrial overload/enlargement,426
+HYP,RVH,right ventricular hypertrophy,126
+HYP,RAO/RAE,right atrial overload/enlargement,99
+HYP,SEHYP,septal hypertrophy,29
+MI,IMI,inferior myocardial infarction,2676
+MI,ASMI,anteroseptal myocardial infarction,2357
+MI,ILMI,inferolateral myocardial infarction,478
+MI,AMI,anterior myocardial infarction,353
+MI,ALMI,anterolateral myocardial infarction,288
+MI,INJAS,subendocardial injury in anteroseptal leads,214
+MI,LMI,lateral myocardial infarction,201
+MI,INJAL,subendocardial injury in anterolateral leads,145
+MI,IPLMI,inferoposterolateral myocardial infarction,51
+MI,IPMI,inferoposterior myocardial infarction,33
+MI,INJIN,subendocardial injury in inferior leads,18
+MI,INJLA,subendocardial injury in lateral leads,17
+MI,PMI,posterior myocardial infarction,17
+MI,INJIL,subendocardial injury in inferolateral leads,15
+NORM,NORM,normal ECG,9514
+STTC,NDT,non-diagnostic T abnormalities,1825
+STTC,ISC_,non-specific ischemic,1272
+STTC,NST_,non-specific ST changes,767
+STTC,ISCAL,ischemic in anterolateral leads,659
+STTC,ISCIN,ischemic in inferior leads,218
+STTC,DIG,digitalis-effect,181
+STTC,ISCIL,ischemic in inferolateral leads,179
+STTC,ISCAS,ischemic in anteroseptal leads,169
+STTC,ISCLA,ischemic in lateral leads,140
+STTC,LNGQT,long QT-interval,117
+STTC,ANEUR,ST-T changes compatible with ventricular aneurysm,104
+STTC,EL,electrolytic disturbance or drug (former EDIS),96
+STTC,ISCAN,ischemic in anterior leads,44

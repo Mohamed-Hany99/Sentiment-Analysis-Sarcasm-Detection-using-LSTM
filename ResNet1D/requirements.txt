@@ -1,7 +1,6 @@
-torch
-numpy
-pandas
-scikit-learn
-matplotlib
-wfdb
-tqdm
+numpy>=1.26
+pandas>=2.0
+scikit-learn>=1.4
+torch>=2.2
+tqdm>=4.66
+wfdb>=4.1

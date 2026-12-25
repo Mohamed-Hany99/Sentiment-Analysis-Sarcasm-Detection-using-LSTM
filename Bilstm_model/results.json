@@ -1,0 +1,124 @@
+{
+  "architecture": {
+    "bidirectional": true,
+    "head": "Dropout 0.3 -> Linear 1024->64 -> ReLU -> Dropout 0.3 -> Linear 64->5",
+    "hidden_per_direction": 256,
+    "layers": 2,
+    "pooling": "mean+max over time"
+  },
+  "checkpoint": {
+    "config": {
+      "bs": 64,
+      "dropout": 0.3,
+      "hidden": 256,
+      "layers": 2,
+      "lr": 0.001,
+      "wd": 0.0001
+    },
+    "epoch": 10,
+    "file": "bilstm_best.pth",
+    "loads_with_weights_only_true": true,
+    "note": "Re-saved with plain Python types/tensors; weights bit-identical to original, verified identical outputs.",
+    "val_loss": 0.27782695721713385,
+    "val_macro_auroc": 0.92709916966941
+  },
+  "experiments_validation": [
+    {
+      "best_epoch": 8,
+      "name": "exp4_hidden256",
+      "val_auroc": 0.926626,
+      "val_loss": 0.273809
+    },
+    {
+      "best_epoch": 15,
+      "name": "exp1_lr3e-4",
+      "val_auroc": 0.924002,
+      "val_loss": 0.274668
+    },
+    {
+      "best_epoch": 11,
+      "name": "exp6_layers3",
+      "val_auroc": 0.924284,
+      "val_loss": 0.275654
+    },
+    {
+      "best_epoch": 9,
+      "name": "exp0_base_h128_L2",
+      "val_auroc": 0.924157,
+      "val_loss": 0.27696
+    },
+    {
+      "best_epoch": 12,
+      "name": "exp5_layers1",
+      "val_auroc": 0.920358,
+      "val_loss": 0.281411
+    },
+    {
+      "best_epoch": 10,
+      "name": "exp3_hidden64",
+      "val_auroc": 0.920125,
+      "val_loss": 0.282724
+    },
+    {
+      "best_epoch": 15,
+      "name": "exp2_lr1e-4",
+      "val_auroc": 0.904411,
+      "val_loss": 0.30866
+    }
+  ],
+  "model": "BiLSTMClassifier (Person 5)",
+  "notes": "Metrics transcribed from train_bilstm notebook outputs and val_results.csv. Checkpoint verified strict-loadable with matching architecture and normalization stats identical to Person 2 committed stats; train-subset sanity (512 records) macro AUROC 0.9574.",
+  "parameters": 2195845,
+  "person7_unified_validation": {
+    "auprc": 0.8164,
+    "auroc": 0.9271,
+    "cpu_latency_ms": 210.3,
+    "macro_f1_tuned": 0.7543,
+    "micro_f1_tuned": 0.7856
+  },
+  "target_classes": [
+    "NORM",
+    "MI",
+    "STTC",
+    "CD",
+    "HYP"
+  ],
+  "test_with_validation_tuned_thresholds": {
+    "exact_match_accuracy": 0.6237,
+    "loss": 0.2798,
+    "macro_auroc": 0.924,
+    "macro_f1": 0.7471
+  },
+  "training": {
+    "batch_size": 64,
+    "early_stopping_patience": 7,
+    "grad_clip": 1.0,
+    "loss": "BCEWithLogitsLoss (no pos_weight)",
+    "max_epochs_final": 40,
+    "optimizer": "AdamW",
+    "scheduler": "ReduceLROnPlateau factor 0.5 patience 2",
+    "seed": 42,
+    "selection_criterion": "validation loss"
+  },
+  "validation_at_threshold_0.5": {
+    "exact_match_accuracy": 0.6323,
+    "macro_auroc": 0.9271,
+    "macro_f1": 0.7313,
+    "macro_precision": 0.7855,
+    "macro_recall": 0.6941,
+    "per_class_f1": {
+      "CD": 0.752,
+      "HYP": 0.5817,
+      "MI": 0.7045,
+      "NORM": 0.8602,
+      "STTC": 0.7582
+    }
+  },
+  "validation_tuned_thresholds": {
+    "CD": 0.39,
+    "HYP": 0.41,
+    "MI": 0.33,
+    "NORM": 0.6,
+    "STTC": 0.48
+  }
+}

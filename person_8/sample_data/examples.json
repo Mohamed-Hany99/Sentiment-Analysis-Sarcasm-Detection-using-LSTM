@@ -1,0 +1,62 @@
+{
+  "example_norm.csv": {
+    "ecg_id": 15391,
+    "source": "PTB-XL v1.0.3 test split (strat_fold 10), CC BY 4.0",
+    "true_labels": [
+      "NORM"
+    ],
+    "expected_probabilities": {
+      "NORM": 0.9976,
+      "MI": 0.0018,
+      "STTC": 0.0011,
+      "CD": 0.019,
+      "HYP": 0.0007
+    }
+  },
+  "example_cd.csv": {
+    "ecg_id": 4893,
+    "source": "PTB-XL v1.0.3 test split (strat_fold 10), CC BY 4.0",
+    "true_labels": [
+      "CD"
+    ],
+    "expected_probabilities": {
+      "NORM": 0.0036,
+      "MI": 0.0205,
+      "STTC": 0.0242,
+      "CD": 1.0,
+      "HYP": 0.5727
+    }
+  },
+  "example_hyp.csv": {
+    "ecg_id": 12585,
+    "source": "PTB-XL v1.0.3 test split (strat_fold 10), CC BY 4.0",
+    "true_labels": [
+      "STTC",
+      "HYP"
+    ],
+    "expected_probabilities": {
+      "NORM": 0.0,
+      "MI": 0.1393,
+      "STTC": 0.9991,
+      "CD": 0.0566,
+      "HYP": 1.0
+    }
+  },
+  "example_multilabel.csv": {
+    "ecg_id": 14004,
+    "source": "PTB-XL v1.0.3 test split (strat_fold 10), CC BY 4.0",
+    "true_labels": [
+      "MI",
+      "STTC",
+      "CD",
+      "HYP"
+    ],
+    "expected_probabilities": {
+      "NORM": 0.0,
+      "MI": 0.9617,
+      "STTC": 0.976,
+      "CD": 0.9402,
+      "HYP": 0.9626
+    }
+  }
+}
